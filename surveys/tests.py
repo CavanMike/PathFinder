@@ -36,6 +36,7 @@ class SurveyTestCase(TestCase):
         self.other_student = make_user("jose_s", User.Role.STUDENT)
         self.counselor = make_user("coach_c", User.Role.COUNSELOR)
         self.admin = make_user("boss_a", User.Role.ADMIN)
+        self.highschool = make_user("hs_h", User.Role.HIGHSCHOOL)
 
     def payload(self, program=None, challenges=(), **over):
         data = {
@@ -61,7 +62,7 @@ class AccessTests(SurveyTestCase):
             self.assertIn(reverse("accounts:login"), r.url)
 
     def test_student_pages_forbidden_for_other_roles(self):
-        for user in (self.counselor, self.admin):
+        for user in (self.counselor, self.admin, self.highschool):
             self.client.force_login(user)
             for name in ("surveys:list", "surveys:create"):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 403)
@@ -69,7 +70,7 @@ class AccessTests(SurveyTestCase):
     def test_summary_forbidden_for_student_allowed_for_staff_roles(self):
         self.client.force_login(self.student)
         self.assertEqual(self.client.get(reverse("surveys:summary")).status_code, 403)
-        for user in (self.counselor, self.admin):
+        for user in (self.counselor, self.admin, self.highschool):
             self.client.force_login(user)
             self.assertEqual(self.client.get(reverse("surveys:summary")).status_code, 200)
 
@@ -85,6 +86,8 @@ class AccessTests(SurveyTestCase):
         self.assertContains(self.client.get(reverse("dashboard:counselor")), reverse("surveys:summary"))
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse("dashboard:admin")), reverse("surveys:summary"))
+        self.client.force_login(self.highschool)
+        self.assertContains(self.client.get(reverse("dashboard:highschool")), reverse("surveys:summary"))
 
 
 class CreateTests(SurveyTestCase):
