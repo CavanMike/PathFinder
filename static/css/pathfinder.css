@@ -89,6 +89,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .badge { display: inline-block; padding: .1rem .6rem; border-radius: 99px; font-size: .85rem; font-weight: 600; background: #e6f0ed; color: var(--primary-dark); }
 .badge-admin { background: #fbe9c3; color: #6b4a00; }
 .badge-counselor { background: #dfe9f5; color: #1f4268; }
+.badge-highschool { background: #f1e3f5; color: #55236b; }
 
 .profile-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
 .avatar { width: 5rem; height: 5rem; border-radius: 50%; object-fit: cover; border: 3px solid var(--marker); flex: none; }

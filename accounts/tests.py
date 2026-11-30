@@ -100,12 +100,13 @@ class RoleAccessTests(TestCase):
             "ADMIN": make_user("adm", "ADMIN"),
             "COUNSELOR": make_user("cou", "COUNSELOR"),
             "STUDENT": make_user("stu", "STUDENT"),
+            "HIGHSCHOOL": make_user("hs", "HIGHSCHOOL"),
         }
 
     def test_each_role_only_opens_its_own_dashboard(self):
         for role, user in self.users.items():
             self.client.force_login(user)
-            for other in ("ADMIN", "COUNSELOR", "STUDENT"):
+            for other in ("ADMIN", "COUNSELOR", "STUDENT", "HIGHSCHOOL"):
                 url = reverse(f"dashboard:{other.lower()}")
                 expected = 200 if other == role else 403
                 self.assertEqual(self.client.get(url).status_code, expected, f"{role} -> {other}")

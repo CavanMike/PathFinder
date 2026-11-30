@@ -45,7 +45,7 @@ Run `makemigrations accounts` BEFORE the first `migrate` (custom user model). Co
 - Supabase: Project Settings > Database > Connection string, paste it as `DATABASE_URL` and set `DB_SSL_REQUIRE=True`.
 
 ## Standard features (Phase 1)
-- `/accounts/register/` registration (role: student or counselor; admins are created by superuser)
+- `/accounts/register/` registration (role: college student, high school student or counselor; admins are created by superuser)
 - `/accounts/login/`, `/accounts/logout/` (POST)
 - `/dashboard/` redirects to `/dashboard/admin/`, `/counselor/` or `/student/`; wrong role gets 403
 - `/accounts/profile/` and `/accounts/profile/edit/` (own profile only; photo upload)

@@ -12,6 +12,7 @@ class User(AbstractUser):
         ADMIN = "ADMIN", "Administrator"
         COUNSELOR = "COUNSELOR", "Guidance Counselor"
         STUDENT = "STUDENT", "College Student"
+        HIGHSCHOOL = "HIGHSCHOOL", "High School Student"
 
     email = models.EmailField("email address", unique=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.STUDENT)
