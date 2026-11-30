@@ -9,6 +9,7 @@
   <div class="stat"><strong>{{ student_count }}</strong><span>College students</span></div>
   <div class="stat"><strong>{{ counselor_count }}</strong><span>Guidance counselors</span></div>
   <div class="stat"><strong>{{ admin_count }}</strong><span>Administrators</span></div>
+  <div class="stat"><strong>{{ response_count }}</strong><span>Survey responses</span></div>
 </div>
 
 <section class="card">
@@ -32,9 +33,14 @@
 </section>
 
 <section class="card">
+  <h2>Survey data</h2>
+  <p><a class="btn btn-small" href="{% url 'surveys:summary' %}">View program summaries</a></p>
+  {% if user.is_staff %}<p class="aside"><a href="{% url 'admin:index' %}">Manage fields of study, programs and challenge categories in Django admin</a></p>{% endif %}
+</section>
+
+<section class="card">
   <h2>Coming in later phases</h2>
   <ul class="planned">
-    <li>Manage degree programs and fields of study</li>
     <li>Review the PDF export log</li>
   </ul>
 </section>

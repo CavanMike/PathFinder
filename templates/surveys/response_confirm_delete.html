@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Delete response{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Delete this response?</h1>
+  <p class="lede">Your response for {{ response.program.name }} will be removed permanently. This cannot be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions">
+      <button type="submit" class="btn btn-danger">Yes, delete it</button>
+      <a class="btn btn-ghost" href="{% url 'surveys:detail' response.pk %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

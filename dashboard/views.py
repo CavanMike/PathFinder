@@ -4,6 +4,7 @@ from django.db.models import Count
 from django.shortcuts import redirect, render
 
 from accounts.decorators import role_required
+from surveys.models import SurveyResponse
 
 User = get_user_model()
 
@@ -29,6 +30,7 @@ def admin_dashboard(request):
         "counselor_count": counts.get(User.Role.COUNSELOR, 0),
         "admin_count": counts.get(User.Role.ADMIN, 0),
         "recent_users": User.objects.order_by("-date_joined")[:8],
+        "response_count": SurveyResponse.objects.count(),
     }
     return render(request, "dashboard/admin.html", context)
 
