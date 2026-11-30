@@ -4,8 +4,9 @@ from django.db import models
 
 
 class User(AbstractUser):
-    """Account used to sign in. Survey responses are NOT linked to this model,
-    so the anonymity rule (BR-02) in the SDD is preserved."""
+    """Account used to sign in. A survey response keeps a private link to its owner
+    (used only so students can edit and delete their own responses). The owner is
+    never shown on any dashboard, summary or export (BR-02, updated)."""
 
     class Role(models.TextChoices):
         ADMIN = "ADMIN", "Administrator"

@@ -113,3 +113,18 @@ th { color: var(--muted); font-weight: 600; }
   .details dd { margin-bottom: .6rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Survey feature */
+.field textarea {
+  width: 100%; padding: .6rem .7rem; font: inherit; color: var(--ink);
+  border: 1px solid #aeb8b0; border-radius: var(--radius); background: #fff; resize: vertical;
+}
+.field.has-error textarea { border-color: var(--danger); }
+.field input[type=checkbox] { width: auto; margin-right: .5rem; }
+.check label { display: flex; align-items: center; font-weight: 600; }
+.checks .group-label { display: block; font-weight: 600; margin-bottom: .25rem; }
+.checks > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .2rem .8rem; }
+.checks label { display: flex; align-items: center; font-weight: 400; margin: 0; }
+.btn-danger { background: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: #8c1d17; border-color: #8c1d17; }
+.table-wrap td code { background: #eef1ec; padding: 0 .3rem; border-radius: 3px; }
