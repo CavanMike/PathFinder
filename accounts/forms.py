@@ -23,6 +23,7 @@ class RegistrationForm(UserCreationForm):
         label="I am a",
         choices=[
             (User.Role.STUDENT, "College student"),
+            (User.Role.HIGHSCHOOL, "High school student (exploring colleges)"),
             (User.Role.COUNSELOR, "Guidance counselor"),
         ],
     )
