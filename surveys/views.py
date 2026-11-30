@@ -76,7 +76,7 @@ def response_delete(request, pk):
     return render(request, "surveys/response_confirm_delete.html", {"response": response})
 
 
-@role_required(User.Role.COUNSELOR, User.Role.ADMIN)
+@role_required(User.Role.COUNSELOR, User.Role.ADMIN, User.Role.HIGHSCHOOL)
 def program_summary(request):
     """Read-only totals per program. Owners are never shown (BR-02, BR-09)."""
     programs = list(

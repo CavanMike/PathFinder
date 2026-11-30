@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}High school dashboard{% endblock %}
+{% block content %}
+<h1>Welcome, {% firstof user.first_name user.username %}</h1>
+<p class="lede">See what current college students say about their programs, so you know what to expect before you choose.</p>
+
+<div class="grid">
+  <article class="card"><h2>Explore programs</h2><p>Satisfaction, difficulty, study hours and the challenges students report.</p><a class="btn btn-small" href="{% url 'surveys:summary' %}">Browse programs</a></article>
+  <article class="card"><h2>Compare two majors</h2><p>Side-by-side satisfaction, study hours and challenges.</p><span class="soon">Next phase</span></article>
+  <article class="card"><h2>Your profile</h2><p>Update your name, email, contact number or photo.</p><a class="btn btn-small" href="{% url 'accounts:profile' %}">View profile</a></article>
+</div>
+{% endblock %}

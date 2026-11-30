@@ -30,6 +30,7 @@ def admin_dashboard(request):
         "counselor_count": counts.get(User.Role.COUNSELOR, 0),
         "admin_count": counts.get(User.Role.ADMIN, 0),
         "recent_users": User.objects.order_by("-date_joined")[:8],
+        "highschool_count": counts.get(User.Role.HIGHSCHOOL, 0),
         "response_count": SurveyResponse.objects.count(),
     }
     return render(request, "dashboard/admin.html", context)
@@ -43,3 +44,8 @@ def counselor_dashboard(request):
 @role_required(User.Role.STUDENT)
 def student_dashboard(request):
     return render(request, "dashboard/student.html")
+
+
+@role_required(User.Role.HIGHSCHOOL)
+def highschool_dashboard(request):
+    return render(request, "dashboard/highschool.html")

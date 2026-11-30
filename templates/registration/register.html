@@ -3,7 +3,7 @@
 {% block content %}
 <section class="card narrow">
   <h1>Create your account</h1>
-  <p class="lede">Accounts are for students and counselors who want a dashboard. Prospective students can browse without one.</p>
+  <p class="lede">Accounts are for college students, high school students exploring colleges, and counselors.</p>
   <form method="post" novalidate>
     {% csrf_token %}
     {% include "includes/field.html" with field=form.role %}
