@@ -1,0 +1,4 @@
+<nav class="subnav" aria-label="Explore sections">
+  <a href="{% url 'explore:home' %}"{% if active == "home" %} aria-current="page"{% endif %}>Overview</a>
+  <a href="{% url 'explore:programs' %}"{% if active == "programs" %} aria-current="page"{% endif %}>Programs</a>
+</nav>

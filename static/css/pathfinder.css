@@ -144,3 +144,10 @@ th { color: var(--muted); font-weight: 600; }
   .bar-row { grid-template-columns: 1fr 3rem; }
   .bar-row .bar-label { grid-column: 1 / -1; }
 }
+
+/* Explore: navigation and filters */
+.subnav { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 0 0 1.4rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+.subnav a { text-decoration: none; font-weight: 600; color: var(--muted); padding-bottom: .15rem; }
+.subnav a:hover { color: var(--primary); }
+.subnav a[aria-current] { color: var(--primary-dark); border-bottom: 3px solid var(--marker); }
+.filter-form .row .field { min-width: 11rem; }

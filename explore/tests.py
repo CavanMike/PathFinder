@@ -84,3 +84,50 @@ class DashboardTests(ExploreTestCase):
     def test_nav_links_to_explore_for_anonymous_and_logged_in(self):
         r = self.client.get(reverse("accounts:login"))
         self.assertContains(r, reverse("explore:home"))
+
+
+class SearchFilterTests(ExploreTestCase):
+    def test_list_is_public_and_shows_all_programs(self):
+        r = self.client.get(reverse("explore:programs"))
+        self.assertEqual(r.status_code, 200)
+        for name in ("BS Computer Science", "BS Biology", "BS Nursing"):
+            self.assertContains(r, name)
+
+    def test_search_by_name_and_code(self):
+        r = self.client.get(reverse("explore:programs"), {"q": "nurs"})
+        self.assertContains(r, "BS Nursing")
+        self.assertNotContains(r, "BS Biology")
+        r = self.client.get(reverse("explore:programs"), {"q": "bscs"})
+        self.assertContains(r, "BS Computer Science")
+        self.assertNotContains(r, "BS Nursing")
+
+    def test_filter_by_field_of_study(self):
+        r = self.client.get(reverse("explore:programs"), {"field": self.health.pk})
+        self.assertContains(r, "BS Nursing")
+        self.assertNotContains(r, "BS Computer Science")
+
+    def test_year_filter_changes_counts_and_applies_minimum(self):
+        add_responses(self.cs, 5, year_level=2)
+        add_responses(self.cs, 4, year_level=1)
+        r = self.client.get(reverse("explore:programs"), {"year": 2})
+        self.assertContains(r, "4.0 / 5")
+        self.assertContains(r, "Year 2 students only")
+        # Only 4 first-year responses, so no statistics may be shown for them.
+        r = self.client.get(reverse("explore:programs"), {"year": 1})
+        self.assertNotContains(r, "4.0 / 5")
+        self.assertContains(r, "Not enough data")
+
+    def test_combined_filters(self):
+        add_responses(self.cs, 5)
+        r = self.client.get(reverse("explore:programs"), {"q": "computer", "field": self.stem.pk, "year": 2})
+        self.assertContains(r, "BS Computer Science")
+        self.assertNotContains(r, "BS Biology")
+
+    def test_no_match_message(self):
+        r = self.client.get(reverse("explore:programs"), {"q": "zzzz"})
+        self.assertContains(r, "No programs match these filters")
+
+    def test_invalid_filter_value_shows_error_not_crash(self):
+        r = self.client.get(reverse("explore:programs"), {"year": 99})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Select a valid choice")

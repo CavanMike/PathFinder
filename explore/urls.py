@@ -6,4 +6,5 @@ app_name = "explore"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("programs/", views.program_list, name="programs"),
 ]
