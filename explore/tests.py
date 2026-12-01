@@ -335,3 +335,21 @@ class PdfExportTests(ExploreTestCase):
         without = dict(name="BS C", code="C", field="Health", response_count=2, has_data=False)
         data = build_comparison_pdf([with_data, without], "today", 5)
         self.assertTrue(data.startswith(b"%PDF"))
+
+
+class ResponsiveTests(ExploreTestCase):
+    def test_pages_declare_viewport_and_wrap_wide_tables(self):
+        for name in ("explore:home", "explore:programs", "explore:heatmap", "explore:compare"):
+            r = self.client.get(reverse(name))
+            self.assertContains(r, 'name="viewport"')
+        self.assertContains(self.client.get(reverse("explore:programs")), "table-wrap")
+        self.assertContains(self.client.get(reverse("explore:heatmap")), "table-wrap")
+
+    def test_high_school_dashboard_links_to_explore_and_compare(self):
+        user = User.objects.create_user(
+            username="hs_user", email="hs@example.com", password=PW, role=User.Role.HIGHSCHOOL
+        )
+        self.client.force_login(user)
+        r = self.client.get(reverse("dashboard:highschool"))
+        self.assertContains(r, reverse("explore:home"))
+        self.assertContains(r, reverse("explore:compare"))
