@@ -151,3 +151,17 @@ th { color: var(--muted); font-weight: 600; }
 .subnav a:hover { color: var(--primary); }
 .subnav a[aria-current] { color: var(--primary-dark); border-bottom: 3px solid var(--marker); }
 .filter-form .row .field { min-width: 11rem; }
+
+/* Explore: gauges */
+.gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.gauge-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem; text-align: center; }
+.gauge-card p { margin: .6rem 0 0; font-weight: 600; }
+.gauge-card small { color: var(--muted); font-weight: 400; }
+.gauge {
+  --pct: 0; width: 7.5rem; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--primary) calc(var(--pct) * 1%), #e4e9e2 0);
+}
+.gauge-warm { background: conic-gradient(var(--marker) calc(var(--pct) * 1%), #e4e9e2 0); }
+.gauge::before { content: ""; grid-area: 1 / 1; width: 72%; aspect-ratio: 1; border-radius: 50%; background: var(--surface); }
+.gauge span { grid-area: 1 / 1; font: 700 1.5rem "Bricolage Grotesque", sans-serif; }
+.gauge-number { width: 7.5rem; height: 7.5rem; margin: 0 auto; display: grid; place-items: center; font: 700 2.2rem "Bricolage Grotesque", sans-serif; }

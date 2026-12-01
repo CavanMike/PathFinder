@@ -1,9 +1,14 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 
-from surveys.models import MIN_RESPONSES_FOR_STATS
+from surveys.models import MIN_RESPONSES_FOR_STATS, DegreeProgram
 
 from .forms import ProgramFilterForm
-from .stats import programs_with_stats, sentiment_distribution
+from .stats import (
+    program_challenge_rows,
+    programs_with_stats,
+    rating_distribution,
+    sentiment_distribution,
+)
 
 
 def home(request):
@@ -35,3 +40,15 @@ def program_list(request):
         year_level=year, field_id=field.pk if field else None, query=query
     )
     return render(request, "explore/program_list.html", {"form": form, "programs": programs, "year": year})
+
+
+def program_detail(request, pk):
+    """F-02 satisfaction and rating visualizer for one program."""
+    program = get_object_or_404(DegreeProgram, pk=pk)
+    stats = programs_with_stats(program_ids=[program.pk])[0]
+    context = {"p": stats, "min_responses": MIN_RESPONSES_FOR_STATS}
+    if stats.has_data:
+        context["satisfaction_rows"] = rating_distribution(program.pk, "satisfaction_rating")
+        context["difficulty_rows"] = rating_distribution(program.pk, "difficulty_rating")
+        context["challenge_rows"] = program_challenge_rows(program.pk, stats.response_count)
+    return render(request, "explore/program_detail.html", context)
