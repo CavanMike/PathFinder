@@ -169,3 +169,47 @@ class RatingVisualizerTests(ExploreTestCase):
         add_responses(self.cs, 5)
         self.assertContains(self.client.get(reverse("explore:programs")), self.url(self.cs))
         self.assertContains(self.client.get(reverse("explore:home")), self.url(self.cs))
+
+
+class HeatmapTests(ExploreTestCase):
+    def test_public(self):
+        self.assertEqual(self.client.get(reverse("explore:heatmap")).status_code, 200)
+
+    def test_field_under_five_responses_not_shown(self):
+        add_responses(self.cs, 3)
+        r = self.client.get(reverse("explore:heatmap"))
+        self.assertContains(r, "Not enough data")
+        self.assertNotContains(r, '<td class="heat-cell')  # the legend uses spans, data cells use td
+
+    def test_cells_use_share_of_field_responses(self):
+        responses = add_responses(self.cs, 3) + add_responses(self.bio, 2)  # 5 responses in STEM
+        for response in responses[:3]:
+            response.challenges.add(self.math)
+        responses[3].challenges.add(self.cost)
+        r = self.client.get(reverse("explore:heatmap"))
+        self.assertContains(r, "60%")  # 3 of 5 report heavy math
+        self.assertContains(r, "20%")  # 1 of 5 reports tuition cost
+        self.assertContains(r, '<td class="heat-cell heat-3" title')
+        self.assertContains(r, '<td class="heat-cell heat-1" title')
+        self.assertContains(r, "3 of 5 responses")
+
+    def test_stats_function_levels_and_minimum(self):
+        from .stats import heatmap
+
+        responses = add_responses(self.cs, 5)
+        for response in responses:
+            response.challenges.add(self.math)
+        challenges, rows = heatmap()
+        stem = next(row for row in rows if row["field"] == self.stem)
+        health = next(row for row in rows if row["field"] == self.health)
+        self.assertTrue(stem["has_data"])
+        math_cell = next(c for c in stem["cells"] if c["challenge"] == self.math)
+        cost_cell = next(c for c in stem["cells"] if c["challenge"] == self.cost)
+        self.assertEqual((math_cell["pct"], math_cell["level"]), (100, 5))
+        self.assertEqual((cost_cell["pct"], cost_cell["level"]), (0, 0))
+        self.assertFalse(health["has_data"])
+        self.assertEqual(health["cells"], [])
+
+    def test_respondents_never_shown(self):
+        add_responses(self.cs, 5)
+        self.assertNotContains(self.client.get(reverse("explore:heatmap")), "student_")

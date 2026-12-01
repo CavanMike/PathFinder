@@ -4,6 +4,7 @@ from surveys.models import MIN_RESPONSES_FOR_STATS, DegreeProgram
 
 from .forms import ProgramFilterForm
 from .stats import (
+    heatmap,
     program_challenge_rows,
     programs_with_stats,
     rating_distribution,
@@ -52,3 +53,10 @@ def program_detail(request, pk):
         context["difficulty_rows"] = rating_distribution(program.pk, "difficulty_rating")
         context["challenge_rows"] = program_challenge_rows(program.pk, stats.response_count)
     return render(request, "explore/program_detail.html", context)
+
+
+def challenge_heatmap(request):
+    """F-03 heatmap of the most reported challenges by field of study."""
+    challenges, rows = heatmap()
+    context = {"challenges": challenges, "rows": rows, "min_responses": MIN_RESPONSES_FOR_STATS}
+    return render(request, "explore/heatmap.html", context)

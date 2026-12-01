@@ -1,4 +1,5 @@
 <nav class="subnav" aria-label="Explore sections">
   <a href="{% url 'explore:home' %}"{% if active == "home" %} aria-current="page"{% endif %}>Overview</a>
   <a href="{% url 'explore:programs' %}"{% if active == "programs" %} aria-current="page"{% endif %}>Programs</a>
+  <a href="{% url 'explore:heatmap' %}"{% if active == "heatmap" %} aria-current="page"{% endif %}>Challenge heatmap</a>
 </nav>
