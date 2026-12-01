@@ -11,6 +11,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("dashboard/", include("dashboard.urls")),
     path("surveys/", include("surveys.urls")),
+    path("explore/", include("explore.urls")),
 ]
 
 if settings.DEBUG:

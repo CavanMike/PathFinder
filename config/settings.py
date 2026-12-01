@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "accounts",
     "dashboard",
     "surveys",
+    "explore",
 ]
 
 MIDDLEWARE = [

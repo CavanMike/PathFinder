@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Challenge heatmap{% endblock %}
+{% block content %}
+{% include "explore/_subnav.html" with active="heatmap" %}
+<h1>Challenge heatmap</h1>
+<p class="lede">The share of students in each field of study who report each challenge. Darker means more students. A field needs at least {{ min_responses }} responses before it is shown.</p>
+
+<section class="card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="heatmap">
+      <thead>
+        <tr>
+          <th>Field of study</th>
+          {% for c in challenges %}<th>{{ c.name }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row">{{ row.field.name }} <small>({{ row.total }} response{{ row.total|pluralize }})</small></th>
+          {% if row.has_data %}
+            {% for cell in row.cells %}
+            <td class="heat-cell heat-{{ cell.level }}" title="{{ cell.count }} of {{ row.total }} responses">{{ cell.pct }}%</td>
+            {% endfor %}
+          {% else %}
+            <td colspan="{{ challenges|length|default:1 }}"><span class="soon">Not enough data</span></td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="legend" aria-label="Colour scale">
+    <span>Fewer students</span>
+    <span class="heat-cell heat-0">0</span><span class="heat-cell heat-1"></span><span class="heat-cell heat-2"></span>
+    <span class="heat-cell heat-3"></span><span class="heat-cell heat-4"></span><span class="heat-cell heat-5"></span>
+    <span>More students</span>
+  </div>
+  {% else %}
+  <p>No fields of study have been set up yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
