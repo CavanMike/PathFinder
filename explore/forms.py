@@ -1,6 +1,6 @@
 from django import forms
 
-from surveys.models import YEAR_LEVEL_CHOICES, FieldOfStudy
+from surveys.models import YEAR_LEVEL_CHOICES, DegreeProgram, FieldOfStudy
 
 
 class ProgramFilterForm(forms.Form):
@@ -25,3 +25,21 @@ class ProgramFilterForm(forms.Form):
         coerce=int,
         empty_value=None,
     )
+
+
+class CompareForm(forms.Form):
+    """F-06: exactly two programs, and they must be different (BR-04)."""
+
+    a = forms.ModelChoiceField(
+        label="First program", queryset=DegreeProgram.objects.order_by("name"), empty_label="Choose a program"
+    )
+    b = forms.ModelChoiceField(
+        label="Second program", queryset=DegreeProgram.objects.order_by("name"), empty_label="Choose a program"
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        first, second = cleaned.get("a"), cleaned.get("b")
+        if first and second and first == second:
+            self.add_error("b", "Choose two different programs.")
+        return cleaned

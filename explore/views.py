@@ -2,13 +2,15 @@ from django.shortcuts import get_object_or_404, render
 
 from surveys.models import MIN_RESPONSES_FOR_STATS, DegreeProgram
 
-from .forms import ProgramFilterForm
+from .forms import CompareForm, ProgramFilterForm
 from .stats import (
+    challenge_counts,
     heatmap,
     program_challenge_rows,
     programs_with_stats,
     rating_distribution,
     sentiment_distribution,
+    top_challenge_names,
 )
 
 
@@ -60,3 +62,26 @@ def challenge_heatmap(request):
     challenges, rows = heatmap()
     context = {"challenges": challenges, "rows": rows, "min_responses": MIN_RESPONSES_FOR_STATS}
     return render(request, "explore/heatmap.html", context)
+
+
+def compare(request):
+    """F-06 side-by-side comparison of two different programs."""
+    first_id, second_id = request.GET.get("a"), request.GET.get("b")
+    if first_id and second_id:
+        form = CompareForm(request.GET)
+    else:
+        form = CompareForm(initial={"a": first_id, "b": second_id})
+
+    context = {"form": form, "min_responses": MIN_RESPONSES_FOR_STATS}
+    if first_id and second_id and form.is_valid():
+        first, second = form.cleaned_data["a"], form.cleaned_data["b"]
+        by_id = {p.pk: p for p in programs_with_stats(program_ids=[first.pk, second.pk])}
+        columns = []
+        for program in (first, second):
+            stats = by_id[program.pk]
+            stats.top_challenges = (
+                top_challenge_names(challenge_counts(program_id=program.pk)[program.pk]) if stats.has_data else []
+            )
+            columns.append(stats)
+        context["columns"] = columns
+    return render(request, "explore/compare.html", context)

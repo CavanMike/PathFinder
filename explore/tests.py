@@ -213,3 +213,56 @@ class HeatmapTests(ExploreTestCase):
     def test_respondents_never_shown(self):
         add_responses(self.cs, 5)
         self.assertNotContains(self.client.get(reverse("explore:heatmap")), "student_")
+
+
+class CompareTests(ExploreTestCase):
+    def get(self, a, b):
+        return self.client.get(reverse("explore:compare"), {"a": a, "b": b})
+
+    def test_public_empty_form(self):
+        r = self.client.get(reverse("explore:compare"))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "Average satisfaction")
+
+    def test_same_program_twice_is_rejected(self):
+        r = self.get(self.cs.pk, self.cs.pk)
+        self.assertContains(r, "Choose two different programs.")
+        self.assertNotContains(r, "Average satisfaction")
+
+    def test_both_programs_required(self):
+        r = self.get(self.cs.pk, "")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "Average satisfaction")
+        r = self.get(self.cs.pk, 9999)
+        self.assertContains(r, "Select a valid choice")
+
+    def test_side_by_side_values(self):
+        responses = add_responses(self.cs, 5, satisfaction_rating=5, difficulty_rating=2)
+        add_responses(self.bio, 5, satisfaction_rating=3, difficulty_rating=4)
+        for response in responses:
+            response.challenges.add(self.math)
+        r = self.get(self.cs.pk, self.bio.pk)
+        self.assertContains(r, "BS Computer Science")
+        self.assertContains(r, "BS Biology")
+        self.assertContains(r, "5.0 / 5")
+        self.assertContains(r, "3.0 / 5")
+        self.assertContains(r, "Heavy math")
+        self.assertContains(r, "None reported")  # biology has no challenges
+
+    def test_program_without_enough_data(self):
+        add_responses(self.cs, 5)
+        add_responses(self.bio, 3)
+        r = self.get(self.cs.pk, self.bio.pk)
+        self.assertContains(r, "4.0 / 5")
+        self.assertContains(r, "Not enough data")
+
+    def test_detail_page_links_to_compare_with_program_preselected(self):
+        r = self.client.get(reverse("explore:detail", args=[self.cs.pk]))
+        self.assertContains(r, f"{reverse('explore:compare')}?a={self.cs.pk}")
+        r = self.client.get(reverse("explore:compare"), {"a": self.cs.pk})
+        self.assertContains(r, f'<option value="{self.cs.pk}" selected>')
+
+    def test_respondents_never_shown(self):
+        add_responses(self.cs, 5)
+        add_responses(self.bio, 5)
+        self.assertNotContains(self.get(self.cs.pk, self.bio.pk), "student_")
