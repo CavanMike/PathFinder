@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Explore programs{% endblock %}
 {% block content %}
+{% include "explore/_subnav.html" with active="home" %}
 <h1>What college students say about their programs</h1>
 <p class="lede">Real, anonymous experiences from current college students, so you know what to expect before you choose. Statistics appear for a program once it has at least {{ min_responses }} responses.</p>
 
