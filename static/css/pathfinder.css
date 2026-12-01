@@ -129,3 +129,18 @@ th { color: var(--muted); font-weight: 600; }
 .btn-danger { background: var(--danger); border-color: var(--danger); }
 .btn-danger:hover { background: #8c1d17; border-color: #8c1d17; }
 .table-wrap td code { background: #eef1ec; padding: 0 .3rem; border-radius: 3px; }
+
+/* Explore: charts */
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+.chart-grid .card { margin: 0; }
+.chart-wide { grid-column: 1 / -1; }
+.bar-row { display: grid; grid-template-columns: minmax(7rem, 13rem) 1fr 3.2rem; gap: .6rem; align-items: center; margin: .5rem 0; }
+.bar { background: #e4e9e2; border-radius: 99px; height: .85rem; overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+.bar-fill.warm { background: var(--marker); }
+.bar-value { text-align: right; font-weight: 600; }
+@media (max-width: 36rem) {
+  .chart-grid { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 1fr 3rem; }
+  .bar-row .bar-label { grid-column: 1 / -1; }
+}
