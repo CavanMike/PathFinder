@@ -266,3 +266,72 @@ class CompareTests(ExploreTestCase):
         add_responses(self.cs, 5)
         add_responses(self.bio, 5)
         self.assertNotContains(self.get(self.cs.pk, self.bio.pk), "student_")
+
+
+class PdfExportTests(ExploreTestCase):
+    def export(self, a, b):
+        return self.client.get(reverse("explore:export"), {"a": a, "b": b})
+
+    def test_anonymous_can_download_pdf_and_it_is_logged(self):
+        from .models import ExportLog
+
+        add_responses(self.cs, 5)
+        r = self.export(self.cs.pk, self.bio.pk)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertIn("attachment", r["Content-Disposition"])
+        self.assertIn("bscs-vs-bsbio", r["Content-Disposition"])
+        log = ExportLog.objects.get()
+        self.assertEqual(log.file_format, "PDF")
+        self.assertEqual({p.code for p in log.programs.all()}, {"BSCS", "BSBIO"})
+        self.assertIsNotNone(log.generated_at)
+
+    def test_log_stores_no_user_or_ip(self):
+        from .models import ExportLog
+
+        names = {f.name for f in ExportLog._meta.get_fields()}
+        self.assertEqual(names, {"id", "file_format", "generated_at", "programs"})
+
+    def test_same_program_or_missing_program_is_rejected_and_not_logged(self):
+        from .models import ExportLog
+
+        for params in ((self.cs.pk, self.cs.pk), (self.cs.pk, ""), ("", ""), (self.cs.pk, 9999)):
+            r = self.export(*params)
+            self.assertRedirects(r, reverse("explore:compare"), fetch_redirect_response=False)
+        self.assertEqual(ExportLog.objects.count(), 0)
+        r = self.export(self.cs.pk, self.cs.pk)
+        r = self.client.get(r.url)
+        self.assertContains(r, "Choose two different programs before exporting.")
+
+    def test_each_export_adds_a_log_row(self):
+        from .models import ExportLog
+
+        self.export(self.cs.pk, self.bio.pk)
+        self.export(self.cs.pk, self.nurse.pk)
+        self.assertEqual(ExportLog.objects.count(), 2)
+
+    def test_compare_page_offers_download_only_for_valid_pair(self):
+        r = self.client.get(reverse("explore:compare"), {"a": self.cs.pk, "b": self.bio.pk})
+        self.assertContains(r, "Download PDF summary")
+        self.assertContains(r, f"{reverse('explore:export')}?a={self.cs.pk}&amp;b={self.bio.pk}")
+        r = self.client.get(reverse("explore:compare"), {"a": self.cs.pk, "b": self.cs.pk})
+        self.assertNotContains(r, "Download PDF summary")
+
+    def test_dashboard_links_to_comparing_top_two(self):
+        add_responses(self.cs, 5, satisfaction_rating=5)
+        add_responses(self.bio, 5, satisfaction_rating=4)
+        r = self.client.get(reverse("explore:home"))
+        self.assertContains(r, "Compare the top two")
+        self.assertContains(r, f"?a={self.cs.pk}&amp;b={self.bio.pk}")
+
+    def test_pdf_builder_handles_missing_data(self):
+        from .pdf import build_comparison_pdf
+
+        with_data = dict(
+            name="BS A & B", code="AB", field="STEM", response_count=9, has_data=True,
+            avg_satisfaction=4.25, avg_difficulty=3.0, avg_hours=12, recommend_pct=80, top_challenges=[],
+        )
+        without = dict(name="BS C", code="C", field="Health", response_count=2, has_data=False)
+        data = build_comparison_pdf([with_data, without], "today", 5)
+        self.assertTrue(data.startswith(b"%PDF"))

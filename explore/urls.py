@@ -10,4 +10,5 @@ urlpatterns = [
     path("programs/<int:pk>/", views.program_detail, name="detail"),
     path("heatmap/", views.challenge_heatmap, name="heatmap"),
     path("compare/", views.compare, name="compare"),
+    path("compare/export/", views.export_comparison_pdf, name="export"),
 ]

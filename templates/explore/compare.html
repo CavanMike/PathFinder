@@ -58,6 +58,9 @@
     </table>
   </div>
   <p class="aside">Statistics appear for a program once it has at least {{ min_responses }} responses.</p>
+  <div class="actions">
+    <a class="btn" href="{% url 'explore:export' %}?a={{ columns.0.pk }}&amp;b={{ columns.1.pk }}">Download PDF summary</a>
+  </div>
 </section>
 {% endif %}
 {% endblock %}

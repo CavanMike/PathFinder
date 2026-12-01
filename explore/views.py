@@ -1,8 +1,14 @@
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.text import slugify
 
 from surveys.models import MIN_RESPONSES_FOR_STATS, DegreeProgram
 
 from .forms import CompareForm, ProgramFilterForm
+from .models import ExportLog
+from .pdf import build_comparison_pdf
 from .stats import (
     challenge_counts,
     heatmap,
@@ -85,3 +91,43 @@ def compare(request):
             columns.append(stats)
         context["columns"] = columns
     return render(request, "explore/compare.html", context)
+
+
+def export_comparison_pdf(request):
+    """F-07 download a PDF summary of a two-program comparison. Open to everyone (BR-06)."""
+    form = CompareForm(request.GET)
+    if not form.is_valid():
+        messages.error(request, "Choose two different programs before exporting.")
+        return redirect("explore:compare")
+
+    first, second = form.cleaned_data["a"], form.cleaned_data["b"]
+    by_id = {p.pk: p for p in programs_with_stats(program_ids=[first.pk, second.pk])}
+    rows = []
+    for program in (first, second):
+        stats = by_id[program.pk]
+        row = {
+            "name": stats.name,
+            "code": stats.code,
+            "field": stats.field.name,
+            "response_count": stats.response_count,
+            "has_data": stats.has_data,
+        }
+        if stats.has_data:
+            row.update(
+                avg_satisfaction=stats.avg_satisfaction,
+                avg_difficulty=stats.avg_difficulty,
+                avg_hours=stats.avg_hours,
+                recommend_pct=stats.recommend_pct,
+                top_challenges=top_challenge_names(challenge_counts(program_id=program.pk)[program.pk]),
+            )
+        rows.append(row)
+
+    log = ExportLog.objects.create()  # BR-06: date and programs only
+    log.programs.set([first, second])
+    generated = timezone.localtime(log.generated_at).strftime("%B %d, %Y %I:%M %p")
+    pdf = build_comparison_pdf(rows, generated, MIN_RESPONSES_FOR_STATS)
+
+    response = HttpResponse(pdf, content_type="application/pdf")
+    filename = f"pathfinder-{slugify(first.code)}-vs-{slugify(second.code)}.pdf"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
