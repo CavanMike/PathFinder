@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Explore programs{% endblock %}
+{% block content %}
+<h1>What college students say about their programs</h1>
+<p class="lede">Real, anonymous experiences from current college students, so you know what to expect before you choose. Statistics appear for a program once it has at least {{ min_responses }} responses.</p>
+
+<div class="stats">
+  <div class="stat"><strong>{{ total_responses }}</strong><span>Student responses</span></div>
+  <div class="stat"><strong>{{ programs_ready }}</strong><span>Programs with enough data</span></div>
+  <div class="stat"><strong>{{ program_count }}</strong><span>Programs listed</span></div>
+</div>
+
+<div class="chart-grid">
+  <section class="card">
+    <h2>Top-rated majors</h2>
+    {% for p in top_rated %}
+    <div class="bar-row">
+      <span class="bar-label">{{ p.name }}</span>
+      <div class="bar"><span class="bar-fill" style="width: {{ p.satisfaction_pct }}%"></span></div>
+      <span class="bar-value">{{ p.avg_satisfaction|floatformat:1 }}</span>
+    </div>
+    {% empty %}
+    <p class="aside">Not enough data yet. A program needs {{ min_responses }} responses to be ranked.</p>
+    {% endfor %}
+    <p class="aside">Average satisfaction out of 5.</p>
+  </section>
+
+  <section class="card">
+    <h2>Most challenging courses</h2>
+    {% for p in most_challenging %}
+    <div class="bar-row">
+      <span class="bar-label">{{ p.name }}</span>
+      <div class="bar"><span class="bar-fill warm" style="width: {{ p.difficulty_pct }}%"></span></div>
+      <span class="bar-value">{{ p.avg_difficulty|floatformat:1 }}</span>
+    </div>
+    {% empty %}
+    <p class="aside">Not enough data yet. A program needs {{ min_responses }} responses to be ranked.</p>
+    {% endfor %}
+    <p class="aside">Average difficulty out of 5 (5 is hardest).</p>
+  </section>
+
+  <section class="card chart-wide">
+    <h2>Overall sentiment</h2>
+    {% if total_responses %}
+      {% for row in sentiment %}
+      <div class="bar-row">
+        <span class="bar-label">{{ row.label }}</span>
+        <div class="bar"><span class="bar-fill" style="width: {{ row.pct }}%"></span></div>
+        <span class="bar-value">{{ row.pct }}%</span>
+      </div>
+      {% endfor %}
+      <p class="aside">Share of all {{ total_responses }} responses by satisfaction rating.</p>
+    {% else %}
+      <p class="aside">No responses yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
