@@ -67,5 +67,8 @@
 </section>
 {% endif %}
 
-<p><a class="btn btn-ghost" href="{% url 'explore:programs' %}">Back to programs</a></p>
+<div class="actions">
+  <a class="btn" href="{% url 'explore:compare' %}?a={{ p.pk }}">Compare with another program</a>
+  <a class="btn btn-ghost" href="{% url 'explore:programs' %}">Back to programs</a>
+</div>
 {% endblock %}

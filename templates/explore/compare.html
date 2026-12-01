@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Compare programs{% endblock %}
+{% block content %}
+{% include "explore/_subnav.html" with active="compare" %}
+<h1>Compare two programs</h1>
+<p class="lede">Pick two different programs to see satisfaction, difficulty, study hours and challenges side by side.</p>
+
+<form method="get" class="card filter-form" novalidate>
+  <div class="row">
+    {% include "includes/field.html" with field=form.a %}
+    {% include "includes/field.html" with field=form.b %}
+  </div>
+  <div class="actions"><button type="submit" class="btn">Compare</button></div>
+</form>
+
+{% if columns %}
+<section class="card">
+  <div class="table-wrap">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Measure</th>
+          {% for p in columns %}<th><a href="{% url 'explore:detail' p.pk %}">{{ p.name }}</a></th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Field of study</th>{% for p in columns %}<td>{{ p.field.name }}</td>{% endfor %}</tr>
+        <tr><th scope="row">Responses</th>{% for p in columns %}<td>{{ p.response_count }}</td>{% endfor %}</tr>
+        <tr>
+          <th scope="row">Average satisfaction</th>
+          {% for p in columns %}
+          <td>{% if p.has_data %}{{ p.avg_satisfaction|floatformat:1 }} / 5
+            <div class="bar"><span class="bar-fill" style="width: {{ p.satisfaction_pct }}%"></span></div>
+            {% else %}<span class="soon">Not enough data</span>{% endif %}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">Average difficulty</th>
+          {% for p in columns %}
+          <td>{% if p.has_data %}{{ p.avg_difficulty|floatformat:1 }} / 5
+            <div class="bar"><span class="bar-fill warm" style="width: {{ p.difficulty_pct }}%"></span></div>
+            {% else %}<span class="soon">Not enough data</span>{% endif %}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">Study hours per week</th>
+          {% for p in columns %}<td>{% if p.has_data %}{{ p.avg_hours|floatformat:1 }}{% else %}<span class="soon">Not enough data</span>{% endif %}</td>{% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">Would recommend</th>
+          {% for p in columns %}<td>{% if p.has_data %}{{ p.recommend_pct }}%{% else %}<span class="soon">Not enough data</span>{% endif %}</td>{% endfor %}
+        </tr>
+        <tr>
+          <th scope="row">Top challenges</th>
+          {% for p in columns %}<td>{% if p.has_data %}{{ p.top_challenges|join:", "|default:"None reported" }}{% else %}<span class="soon">Not enough data</span>{% endif %}</td>{% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="aside">Statistics appear for a program once it has at least {{ min_responses }} responses.</p>
+</section>
+{% endif %}
+{% endblock %}

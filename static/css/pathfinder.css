@@ -180,3 +180,8 @@ th { color: var(--muted); font-weight: 600; }
 .heat-5 { background: #a3361a; color: #fff; }
 .legend { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; margin-top: 1rem; font-size: .9rem; color: var(--muted); }
 .legend .heat-cell { min-width: 2rem; padding: .25rem .3rem; }
+
+/* Explore: comparison */
+.compare-table th, .compare-table td { white-space: normal; vertical-align: top; min-width: 9rem; }
+.compare-table tbody th { color: var(--muted); font-weight: 600; }
+.compare-table .bar { margin-top: .35rem; }
