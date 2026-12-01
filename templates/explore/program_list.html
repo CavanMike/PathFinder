@@ -28,7 +28,7 @@
       <tbody>
         {% for p in programs %}
         <tr>
-          <td>{{ p.name }} <small>({{ p.code }})</small></td>
+          <td><a href="{% url 'explore:detail' p.pk %}">{{ p.name }}</a> <small>({{ p.code }})</small></td>
           <td>{{ p.field.name }}</td>
           <td>{{ p.response_count }}</td>
           {% if p.has_data %}

@@ -131,3 +131,41 @@ class SearchFilterTests(ExploreTestCase):
         r = self.client.get(reverse("explore:programs"), {"year": 99})
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Select a valid choice")
+
+
+class RatingVisualizerTests(ExploreTestCase):
+    def url(self, program):
+        return reverse("explore:detail", args=[program.pk])
+
+    def test_public_and_404_for_unknown_program(self):
+        self.assertEqual(self.client.get(self.url(self.cs)).status_code, 200)
+        self.assertEqual(self.client.get(reverse("explore:detail", args=[9999])).status_code, 404)
+
+    def test_not_enough_data_hides_charts(self):
+        add_responses(self.cs, 3)
+        r = self.client.get(self.url(self.cs))
+        self.assertContains(r, "Not enough data")
+        self.assertNotContains(r, 'class="gauge"')
+
+    def test_gauges_and_bars_with_enough_data(self):
+        responses = add_responses(self.cs, 5, satisfaction_rating=4, difficulty_rating=3)
+        for response in responses[:3]:
+            response.challenges.add(self.math)
+        r = self.client.get(self.url(self.cs))
+        self.assertContains(r, "--pct: 80")   # satisfaction 4.0 of 5
+        self.assertContains(r, "--pct: 60")   # difficulty 3.0 of 5
+        self.assertContains(r, "--pct: 100")  # everyone recommends
+        self.assertContains(r, "4 - Satisfied")
+        self.assertContains(r, "Heavy math")
+        self.assertNotContains(r, "Tuition cost")
+        self.assertContains(r, "60%")  # 3 of 5 named the challenge
+
+    def test_respondents_never_shown(self):
+        add_responses(self.cs, 5)
+        r = self.client.get(self.url(self.cs))
+        self.assertNotContains(r, "student_")
+
+    def test_list_and_dashboard_link_to_detail(self):
+        add_responses(self.cs, 5)
+        self.assertContains(self.client.get(reverse("explore:programs")), self.url(self.cs))
+        self.assertContains(self.client.get(reverse("explore:home")), self.url(self.cs))
