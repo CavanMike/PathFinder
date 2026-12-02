@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}My survey responses{% endblock %}
+{% block content %}
+<h1>My survey responses</h1>
+<p class="lede">Only you can see, edit or delete these responses. They are never shown with your name on any dashboard.</p>
+<p><a class="btn" href="{% url 'surveys:create' %}">Add a response</a></p>
+
+{% if responses %}
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Program</th><th>Year</th><th>Satisfaction</th><th>Submitted</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for r in responses %}
+        <tr>
+          <td>{{ r.program.name }}</td>
+          <td>{{ r.year_level }}</td>
+          <td>{{ r.satisfaction_rating }}/5</td>
+          <td>{{ r.submitted_at|date:"M j, Y" }}</td>
+          <td>
+            <a href="{% url 'surveys:detail' r.pk %}">View</a> |
+            <a href="{% url 'surveys:edit' r.pk %}">Edit</a> |
+            <a href="{% url 'surveys:delete' r.pk %}">Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card"><p>You have not submitted a response yet. Share how your program is going so incoming students know what to expect.</p></section>
+{% endif %}
+{% endblock %}
