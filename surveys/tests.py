@@ -1,7 +1,9 @@
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.db import IntegrityError, transaction
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 
 from .models import ChallengeCategory, DegreeProgram, FieldOfStudy, SurveyResponse
@@ -282,3 +284,45 @@ class SummaryTests(SurveyTestCase):
         r = self.client.get(reverse("surveys:summary"))
         self.assertNotContains(r, "resp_user_0")
         self.assertNotContains(r, "resp_user_0@example.com")
+
+
+class ValidationAndErrorHandlingTests(SurveyTestCase):
+    """PD3 requirement 2: bad input, bad ids and bad URLs never crash or save bad records."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.student)
+        self.url = reverse("surveys:create")
+
+    def test_bad_values_are_rejected_on_the_server(self):
+        bad = [
+            {"avg_study_hours": "abc"},
+            {"avg_study_hours": "NaN"},
+            {"avg_study_hours": "-1"},
+            {"avg_study_hours": "80.1"},
+            {"year_level": "abc"},
+            {"year_level": "7"},
+            {"satisfaction_rating": "0"},
+            {"difficulty_rating": "6"},
+            {"program": "999999"},
+            {"program": "not-a-number"},
+            {"challenges": ["999999"]},
+        ]
+        for override in bad:
+            data = self.payload()
+            data.update(override)  # raw values, so strings like "abc" are posted as-is
+            r = self.client.post(self.url, data)
+            self.assertEqual(r.status_code, 200, override)  # form shown again, no crash
+            self.assertContains(r, "Please fix the errors below.", msg_prefix=str(override))
+        self.assertEqual(SurveyResponse.objects.count(), 0)
+
+    def test_hour_limits_are_inclusive(self):
+        self.client.post(self.url, self.payload(avg_study_hours="0"))
+        self.client.post(self.url, self.payload(program=self.other_program, avg_study_hours="80"))
+        self.assertEqual(SurveyResponse.objects.count(), 2)
+
+    def test_unknown_response_ids_give_404_not_a_crash(self):
+        for name in ("surveys:detail", "surveys:edit", "surveys:delete"):
+            for pk in (999999, 10**30):
+                self.assertEqual(self.client.get(reverse(name, args=[pk])).status_code, 404, (name, pk))
+        self.assertEqual(self.client.post(reverse("surveys:delete", args=[999999])).status_code, 404)

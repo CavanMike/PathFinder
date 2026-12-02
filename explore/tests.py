@@ -353,3 +353,30 @@ class ResponsiveTests(ExploreTestCase):
         r = self.client.get(reverse("dashboard:highschool"))
         self.assertContains(r, reverse("explore:home"))
         self.assertContains(r, reverse("explore:compare"))
+
+class ExploreErrorHandlingTests(ExploreTestCase):
+    """PD3 requirement 2: odd query strings and ids never crash the public pages."""
+
+    def test_unknown_program_id_is_404(self):
+        for pk in (999999, 10**30):
+            r = self.client.get(reverse("explore:detail", args=[pk]))
+            self.assertContains(r, "Page not found", status_code=404)
+
+    def test_compare_with_garbage_ids_shows_error_not_crash(self):
+        r = self.client.get(reverse("explore:compare"), {"a": "abc", "b": "1; DROP TABLE x"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Please fix the errors below.")
+
+    def test_compare_with_one_program_asks_for_the_other(self):
+        r = self.client.get(reverse("explore:compare"), {"a": self.cs.pk})
+        self.assertContains(r, "Choose both programs to compare.")
+
+    def test_export_with_garbage_redirects_with_message(self):
+        r = self.client.get(reverse("explore:export"), {"a": "abc", "b": "-1"}, follow=True)
+        self.assertRedirects(r, reverse("explore:compare"))
+        self.assertContains(r, "Choose two different programs before exporting.")
+
+    def test_search_with_invalid_filters_still_loads(self):
+        r = self.client.get(reverse("explore:programs"), {"year": "99", "field": "abc", "q": "x" * 500})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Some filters were not valid")
