@@ -170,18 +170,70 @@ class OwnRecordsTests(SurveyTestCase):
         self.theirs.refresh_from_db()
         self.assertEqual(self.theirs.satisfaction_rating, 4)
 
-    def test_edit_updates_and_keeps_owner_and_program(self):
+    def test_edit_updates_and_keeps_owner(self):
         r = self.client.post(
             reverse("surveys:edit", args=[self.mine.pk]),
-            self.payload(program=self.other_program, satisfaction_rating=2, challenges=[self.math]),
+            self.payload(satisfaction_rating=2, challenges=[self.math]),
             follow=True,
         )
         self.assertContains(r, "Your response was updated")
         self.mine.refresh_from_db()
         self.assertEqual(self.mine.satisfaction_rating, 2)
         self.assertEqual(self.mine.owner, self.student)
-        self.assertEqual(self.mine.program, self.program)  # program is locked
+        self.assertEqual(self.mine.program, self.program)  # saving without changing it keeps the program
         self.assertEqual(list(self.mine.challenges.all()), [self.math])
+
+    # ISS-01: a saved response can be moved to a different program.
+    def test_edit_form_offers_programs_with_current_selected(self):
+        r = self.client.get(reverse("surveys:edit", args=[self.mine.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.context["form"].fields["program"].disabled)
+        self.assertContains(r, self.other_program.name)
+        self.assertEqual(r.context["form"]["program"].value(), self.program.pk)
+
+    def test_edit_can_move_response_to_another_program(self):
+        r = self.client.post(
+            reverse("surveys:edit", args=[self.mine.pk]),
+            self.payload(program=self.other_program, satisfaction_rating=2),
+            follow=True,
+        )
+        self.assertContains(r, "Your response was updated")
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.program, self.other_program)
+        self.assertEqual(self.mine.owner, self.student)
+        self.assertEqual(self.program.responses.filter(pk=self.mine.pk).count(), 0)
+        self.assertEqual(self.other_program.responses.filter(pk=self.mine.pk).count(), 1)
+
+    def test_edit_cannot_move_to_a_program_already_answered(self):
+        make_response(self.student, self.other_program)
+        r = self.client.post(
+            reverse("surveys:edit", args=[self.mine.pk]), self.payload(program=self.other_program)
+        )
+        self.assertEqual(r.status_code, 200)  # form error, not a crash
+        self.assertContains(r, "already submitted a response")
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.program, self.program)
+
+    def test_edit_cannot_move_to_an_inactive_program(self):
+        self.other_program.is_active = False
+        self.other_program.save()
+        r = self.client.post(
+            reverse("surveys:edit", args=[self.mine.pk]), self.payload(program=self.other_program)
+        )
+        self.assertEqual(r.status_code, 200)
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.program, self.program)
+
+    def test_edit_still_works_when_current_program_became_inactive(self):
+        self.program.is_active = False  # BR-12: hidden from new surveys, response kept
+        self.program.save()
+        r = self.client.post(
+            reverse("surveys:edit", args=[self.mine.pk]), self.payload(satisfaction_rating=5), follow=True
+        )
+        self.assertContains(r, "Your response was updated")
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.satisfaction_rating, 5)
+        self.assertEqual(self.mine.program, self.program)
 
     def test_edit_validates(self):
         r = self.client.post(reverse("surveys:edit", args=[self.mine.pk]), self.payload(avg_study_hours="99"))

@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from .models import ChallengeCategory, DegreeProgram, SurveyResponse
 
@@ -36,9 +37,15 @@ class SurveyResponseForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         if self.instance.pk:
-            # A saved response stays on the same program, so its program is locked.
-            self.fields["program"].queryset = DegreeProgram.objects.filter(pk=self.instance.program_id)
-            self.fields["program"].disabled = True
+            # ISS-01: a saved response can be moved to another program. Its current
+            # program stays in the list even if it was hidden since (BR-12).
+            self.fields["program"].queryset = DegreeProgram.objects.filter(
+                Q(is_active=True) | Q(pk=self.instance.program_id)
+            ).order_by("name")
+            self.fields["program"].empty_label = None
+            self.fields["program"].help_text = (
+                "Changing the program moves this response to the new program's results."
+            )
         else:
             self.fields["program"].queryset = DegreeProgram.objects.filter(is_active=True).order_by("name")
             self.fields["program"].empty_label = "Choose your program"
@@ -49,9 +56,13 @@ class SurveyResponseForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         program = cleaned.get("program")
-        # BR-08: one response per student per program.
-        if self.user and program and not self.instance.pk:
-            if SurveyResponse.objects.filter(owner=self.user, program=program).exists():
+        # BR-08: one response per student per program. On an edit, the response
+        # being edited is ignored, so keeping the same program is still allowed.
+        if self.user and program:
+            duplicates = SurveyResponse.objects.filter(owner=self.user, program=program)
+            if self.instance.pk:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
                 self.add_error(
                     "program",
                     "You already submitted a response for this program. Edit your existing response instead.",
