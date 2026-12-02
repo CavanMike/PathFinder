@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Programs{% endblock %}
+{% block content %}
+{% include "explore/_subnav.html" with active="programs" %}
+<h1>Programs</h1>
+<p class="lede">Search by name and filter by field of study or year level. Statistics only appear for groups with enough responses.</p>
+
+<form method="get" class="card filter-form" novalidate>
+  <div class="row">
+    {% include "includes/field.html" with field=form.q %}
+    {% include "includes/field.html" with field=form.field %}
+    {% include "includes/field.html" with field=form.year %}
+  </div>
+  <div class="actions">
+    <button type="submit" class="btn">Apply filters</button>
+    <a class="btn btn-ghost" href="{% url 'explore:programs' %}">Clear</a>
+  </div>
+</form>
+
+{% if year %}<p class="aside">Showing answers from Year {{ year }} students only.</p>{% endif %}
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Program</th><th>Field</th><th>Responses</th><th>Satisfaction</th><th>Would recommend</th></tr>
+      </thead>
+      <tbody>
+        {% for p in programs %}
+        <tr>
+          <td><a href="{% url 'explore:detail' p.pk %}">{{ p.name }}</a> <small>({{ p.code }})</small></td>
+          <td>{{ p.field.name }}</td>
+          <td>{{ p.response_count }}</td>
+          {% if p.has_data %}
+            <td>{{ p.avg_satisfaction|floatformat:1 }} / 5</td>
+            <td>{{ p.recommend_pct }}%</td>
+          {% else %}
+            <td colspan="2"><span class="soon">Not enough data</span></td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No programs match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

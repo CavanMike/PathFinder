@@ -27,6 +27,12 @@ class PathFinderLoginView(LoginView):
     template_name = "registration/login.html"
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        user = form.get_user()
+        messages.success(self.request, f"Welcome back, {user.first_name or user.username}.")
+        return response
+
     def form_invalid(self, form):
         messages.error(self.request, "Invalid username or password.")
         return super().form_invalid(form)

@@ -2,8 +2,10 @@ from collections import Counter, defaultdict
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts.decorators import role_required
 
@@ -11,6 +13,8 @@ from .forms import SurveyResponseForm
 from .models import MIN_RESPONSES_FOR_STATS, DegreeProgram, SurveyResponse
 
 User = get_user_model()
+
+DUPLICATE_MESSAGE = "You already submitted a response for this program. Edit your existing response instead."
 
 
 def _own_response_or_404(request, pk):
@@ -21,22 +25,32 @@ def _own_response_or_404(request, pk):
 
 
 @role_required(User.Role.STUDENT)
+@require_safe
 def response_list(request):
     responses = SurveyResponse.objects.filter(owner=request.user).select_related("program")
     return render(request, "surveys/response_list.html", {"responses": responses})
 
 
 @role_required(User.Role.STUDENT)
+@require_http_methods(["GET", "POST"])
 def response_create(request):
     if request.method == "POST":
         form = SurveyResponseForm(request.POST, user=request.user)
         if form.is_valid():
-            response = form.save(commit=False)
-            response.owner = request.user
-            response.save()
-            form.save_m2m()
-            messages.success(request, "Thank you! Your survey response was saved.")
-            return redirect("surveys:detail", pk=response.pk)
+            try:
+                # Response and its challenges are saved together or not at all.
+                with transaction.atomic():
+                    response = form.save(commit=False)
+                    response.owner = request.user
+                    response.save()
+                    form.save_m2m()
+            except IntegrityError:
+                # Two submits at once can slip past the form check (BR-08); the
+                # database constraint catches it and we show a normal error.
+                form.add_error("program", DUPLICATE_MESSAGE)
+            else:
+                messages.success(request, "Thank you! Your survey response was saved.")
+                return redirect("surveys:detail", pk=response.pk)
         messages.error(request, "Please fix the errors below.")
     else:
         form = SurveyResponseForm(user=request.user)
@@ -44,20 +58,27 @@ def response_create(request):
 
 
 @role_required(User.Role.STUDENT)
+@require_safe
 def response_detail(request, pk):
     response = _own_response_or_404(request, pk)
     return render(request, "surveys/response_detail.html", {"response": response})
 
 
 @role_required(User.Role.STUDENT)
+@require_http_methods(["GET", "POST"])
 def response_edit(request, pk):
     response = _own_response_or_404(request, pk)
     if request.method == "POST":
         form = SurveyResponseForm(request.POST, instance=response, user=request.user)
         if form.is_valid():
-            form.save()
-            messages.success(request, "Your response was updated.")
-            return redirect("surveys:detail", pk=response.pk)
+            try:
+                with transaction.atomic():
+                    form.save()
+            except IntegrityError:
+                form.add_error("program", DUPLICATE_MESSAGE)
+            else:
+                messages.success(request, "Your response was updated.")
+                return redirect("surveys:detail", pk=response.pk)
         messages.error(request, "Please fix the errors below.")
     else:
         form = SurveyResponseForm(instance=response, user=request.user)
@@ -67,6 +88,7 @@ def response_edit(request, pk):
 
 
 @role_required(User.Role.STUDENT)
+@require_http_methods(["GET", "POST"])
 def response_delete(request, pk):
     response = _own_response_or_404(request, pk)
     if request.method == "POST":
@@ -77,6 +99,7 @@ def response_delete(request, pk):
 
 
 @role_required(User.Role.COUNSELOR, User.Role.ADMIN, User.Role.HIGHSCHOOL)
+@require_safe
 def program_summary(request):
     """Read-only totals per program. Owners are never shown (BR-02, BR-09)."""
     programs = list(

@@ -96,6 +96,22 @@ class SurveyResponse(models.Model):
         constraints = [
             # BR-08: at most one response per student per program.
             models.UniqueConstraint(fields=["owner", "program"], name="one_response_per_student_per_program"),
+            # BR-10 again at database level, so bad values cannot be saved even outside the forms.
+            models.CheckConstraint(
+                condition=models.Q(year_level__gte=1, year_level__lte=6), name="year_level_1_to_6"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(satisfaction_rating__gte=1, satisfaction_rating__lte=5),
+                name="satisfaction_1_to_5",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(difficulty_rating__gte=1, difficulty_rating__lte=5),
+                name="difficulty_1_to_5",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(avg_study_hours__gte=0, avg_study_hours__lte=80),
+                name="study_hours_0_to_80",
+            ),
         ]
 
     def __str__(self):

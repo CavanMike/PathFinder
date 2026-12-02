@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Page not found</h1>
+  <p>The page or record you asked for does not exist, or it is not yours to open. Check the address, or head back and try again.</p>
+  <div class="actions">
+    <a class="btn" href="{% url 'home' %}">Go to the home page</a>
+    <a class="btn btn-ghost" href="{% url 'explore:home' %}">Explore programs</a>
+  </div>
+</section>
+{% endblock %}

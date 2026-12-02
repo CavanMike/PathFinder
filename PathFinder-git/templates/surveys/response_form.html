@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit response{% else %}Share your experience{% endif %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% if is_edit %}Edit your response{% else %}Share your course experience{% endif %}</h1>
+  <p class="lede">Your answers help incoming students choose with real information. Only you can edit or delete this response, and it is never shown with your name.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "includes/field.html" with field=form.program %}
+    <div class="row">
+      {% include "includes/field.html" with field=form.year_level %}
+      {% include "includes/field.html" with field=form.avg_study_hours %}
+    </div>
+    <div class="row">
+      {% include "includes/field.html" with field=form.satisfaction_rating %}
+      {% include "includes/field.html" with field=form.difficulty_rating %}
+    </div>
+    <div class="field check{% if form.would_recommend.errors %} has-error{% endif %}">
+      <label for="{{ form.would_recommend.id_for_label }}">{{ form.would_recommend }} {{ form.would_recommend.label }}</label>
+      {% for error in form.would_recommend.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </div>
+    <div class="field checks{% if form.challenges.errors %} has-error{% endif %}">
+      <span class="group-label">{{ form.challenges.label }}</span>
+      {{ form.challenges }}
+      {% if form.challenges.help_text %}<small class="help">{{ form.challenges.help_text }}</small>{% endif %}
+      {% for error in form.challenges.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </div>
+    {% include "includes/field.html" with field=form.key_learnings %}
+    {% include "includes/field.html" with field=form.advice %}
+    <div class="actions">
+      <button type="submit" class="btn">{% if is_edit %}Save changes{% else %}Submit response{% endif %}</button>
+      <a class="btn btn-ghost" href="{% url 'surveys:list' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

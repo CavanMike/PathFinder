@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+{% include "explore/_subnav.html" with active="programs" %}
+<h1>{{ p.name }}</h1>
+<p class="lede">{{ p.field.name }} | {{ p.code }} | {{ p.response_count }} student response{{ p.response_count|pluralize }}</p>
+
+{% if p.has_data %}
+<div class="gauges">
+  <div class="gauge-card">
+    <div class="gauge" style="--pct: {{ p.satisfaction_pct }}"><span>{{ p.avg_satisfaction|floatformat:1 }}</span></div>
+    <p>Average satisfaction<br><small>out of 5</small></p>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge gauge-warm" style="--pct: {{ p.difficulty_pct }}"><span>{{ p.avg_difficulty|floatformat:1 }}</span></div>
+    <p>Average difficulty<br><small>out of 5, 5 is hardest</small></p>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge" style="--pct: {{ p.recommend_pct }}"><span>{{ p.recommend_pct }}%</span></div>
+    <p>Would recommend<br><small>of respondents</small></p>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge-number">{{ p.avg_hours|floatformat:1 }}</div>
+    <p>Study hours per week<br><small>average</small></p>
+  </div>
+</div>
+
+<div class="chart-grid">
+  <section class="card">
+    <h2>How satisfied are students?</h2>
+    {% for row in satisfaction_rows %}
+    <div class="bar-row">
+      <span class="bar-label">{{ row.label }}</span>
+      <div class="bar"><span class="bar-fill" style="width: {{ row.pct }}%"></span></div>
+      <span class="bar-value">{{ row.pct }}%</span>
+    </div>
+    {% endfor %}
+  </section>
+  <section class="card">
+    <h2>How hard is it?</h2>
+    {% for row in difficulty_rows %}
+    <div class="bar-row">
+      <span class="bar-label">{{ row.label }}</span>
+      <div class="bar"><span class="bar-fill warm" style="width: {{ row.pct }}%"></span></div>
+      <span class="bar-value">{{ row.pct }}%</span>
+    </div>
+    {% endfor %}
+  </section>
+  <section class="card chart-wide">
+    <h2>Challenges students report</h2>
+    {% for row in challenge_rows %}
+    <div class="bar-row">
+      <span class="bar-label">{{ row.name }}</span>
+      <div class="bar"><span class="bar-fill warm" style="width: {{ row.pct }}%"></span></div>
+      <span class="bar-value">{{ row.pct }}%</span>
+    </div>
+    {% empty %}
+    <p class="aside">No challenges were reported.</p>
+    {% endfor %}
+    <p class="aside">Share of responses that named each challenge.</p>
+  </section>
+</div>
+{% else %}
+<section class="card">
+  <h2>Not enough data</h2>
+  <p>This program has {{ p.response_count }} response{{ p.response_count|pluralize }}. Statistics appear once it has at least {{ min_responses }}, so a few answers never stand in for the whole program.</p>
+</section>
+{% endif %}
+
+<div class="actions">
+  <a class="btn" href="{% url 'explore:compare' %}?a={{ p.pk }}">Compare with another program</a>
+  <a class="btn btn-ghost" href="{% url 'explore:programs' %}">Back to programs</a>
+</div>
+{% endblock %}

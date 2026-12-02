@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Program summaries{% endblock %}
+{% block content %}
+<h1>Program summaries</h1>
+<p class="lede">What current college students report about their programs. Totals only: no individual response or respondent is shown. A program needs at least {{ min_responses }} responses before its statistics appear.</p>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Program</th><th>Field</th><th>Responses</th><th>Satisfaction</th>
+          <th>Difficulty</th><th>Study hrs/week</th><th>Recommend</th><th>Top challenges</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in programs %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td>{{ p.field.name }}</td>
+          <td>{{ p.response_count }}</td>
+          {% if p.has_data %}
+            <td>{{ p.avg_satisfaction|floatformat:1 }} / 5</td>
+            <td>{{ p.avg_difficulty|floatformat:1 }} / 5</td>
+            <td>{{ p.avg_hours|floatformat:1 }}</td>
+            <td>{{ p.recommend_pct }}%</td>
+            <td>{{ p.top_challenges|join:", "|default:"None reported" }}</td>
+          {% else %}
+            <td colspan="5"><span class="soon">Not enough data</span></td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No programs yet. Run <code>python manage.py seed_surveys</code>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

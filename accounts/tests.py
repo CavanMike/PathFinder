@@ -163,3 +163,9 @@ class ProfileTests(TestCase):
         self.assertEqual(self.a.role, User.Role.STUDENT)
         self.b.refresh_from_db()
         self.assertEqual(self.b.first_name, "Bob")
+
+class LoginMessageTests(TestCase):
+    def test_successful_login_shows_welcome_message(self):
+        make_user("stu2", "STUDENT")
+        r = self.client.post(reverse("accounts:login"), {"username": "stu2", "password": PW}, follow=True)
+        self.assertContains(r, "Welcome back")

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My response{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ response.program.name }}</h1>
+  <p class="lede">{{ response.program.field.name }} | submitted {{ response.submitted_at|date:"F j, Y" }}</p>
+  <dl class="details">
+    <dt>Year level</dt><dd>{{ response.year_level }}</dd>
+    <dt>Satisfaction</dt><dd>{{ response.get_satisfaction_rating_display }}</dd>
+    <dt>Difficulty</dt><dd>{{ response.get_difficulty_rating_display }}</dd>
+    <dt>Would recommend</dt><dd>{{ response.would_recommend|yesno:"Yes,No" }}</dd>
+    <dt>Study hours per week</dt><dd>{{ response.avg_study_hours }}</dd>
+    <dt>Challenges</dt>
+    <dd>{% for c in response.challenges.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}None selected{% endfor %}</dd>
+    <dt>Key learnings</dt><dd>{{ response.key_learnings|default:"Not provided" }}</dd>
+    <dt>Advice</dt><dd>{{ response.advice|default:"Not provided" }}</dd>
+  </dl>
+  <div class="actions">
+    <a class="btn" href="{% url 'surveys:edit' response.pk %}">Edit</a>
+    <a class="btn btn-ghost" href="{% url 'surveys:delete' response.pk %}">Delete</a>
+    <a class="btn btn-ghost" href="{% url 'surveys:list' %}">Back to my responses</a>
+  </div>
+</section>
+{% endblock %}
