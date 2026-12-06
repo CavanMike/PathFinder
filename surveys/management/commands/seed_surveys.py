@@ -66,8 +66,25 @@ class Command(BaseCommand):
             self.create_demo_data()
 
     def create_demo_data(self):
-        programs = list(DegreeProgram.objects.order_by("code")[:3])
+        demo_codes = ["BSCS", "BSIT", "BSA", "BSBA", "BSN", "ABCOM"]
+        programs = list(DegreeProgram.objects.filter(code__in=demo_codes).order_by("code"))
+        if not programs:
+            programs = list(DegreeProgram.objects.order_by("code")[:3])
         challenges = list(ChallengeCategory.objects.order_by("name"))
+        learnings = [
+            "Start projects early and form a reliable study group.",
+            "Understanding fundamentals in Year 1 makes upper-year subjects much easier.",
+            "Balancing lab work and exams takes weekly time-blocking.",
+            "Consult professors during office hours whenever concepts get tough.",
+            "Practical exercises and mock problems help far more than rereading slides.",
+        ]
+        advices = [
+            "Build consistent study habits from the first semester.",
+            "Don't hesitate to ask seniors for tips on tough subjects.",
+            "Manage your sleep and schedule during midterms and finals.",
+            "Keep a backup plan for group projects and start reviewing early.",
+            "Focus on learning the concepts deeply instead of memorizing.",
+        ]
         for i in range(1, 6):
             username = f"demo_student{i}"
             user = User.objects.filter(username=username).first()
@@ -85,18 +102,21 @@ class Command(BaseCommand):
                     owner=user,
                     program=program,
                     defaults={
-                        "year_level": 1 + (i % 4),
-                        "satisfaction_rating": 3 + ((i + index) % 3),
+                        "year_level": 1 + ((i + index) % 4),
+                        "satisfaction_rating": 2 + ((i + index * 2) % 4),
                         "difficulty_rating": 2 + ((i * (index + 1)) % 4),
                         "would_recommend": (i + index) % 4 != 0,
-                        "avg_study_hours": Decimal(8 + 3 * i),
-                        "key_learnings": "Plan your week early and ask seniors for tips.",
-                        "advice": "Build good study habits from the first semester.",
+                        "avg_study_hours": Decimal(10 + 3 * i + index),
+                        "key_learnings": learnings[(i + index) % len(learnings)],
+                        "advice": advices[(i + index) % len(advices)],
                     },
                 )
                 if created:
-                    response.challenges.set([challenges[(i + index) % len(challenges)], challenges[(i + index + 2) % len(challenges)]])
+                    response.challenges.set([
+                        challenges[(i + index) % len(challenges)],
+                        challenges[(i + index + 2) % len(challenges)],
+                    ])
         self.stdout.write(self.style.SUCCESS(
             f"Demo students demo_student1 to demo_student5 ready (password: {DEMO_PASSWORD}). "
-            "Each has a response for 3 programs, so those programs show statistics."
+            f"Each has a response for {len(programs)} programs across all fields of study."
         ))
