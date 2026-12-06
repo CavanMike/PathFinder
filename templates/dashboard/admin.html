@@ -40,9 +40,10 @@
 </section>
 
 <section class="card">
-  <h2>Coming in later phases</h2>
-  <ul class="planned">
-    <li>Review the PDF export log</li>
-  </ul>
+  <h2>Public analytics &amp; exports</h2>
+  <div class="actions">
+    <a class="btn btn-small" href="{% url 'explore:home' %}">Open Explore dashboard</a>
+    {% if user.is_staff %}<a class="btn btn-small btn-ghost" href="{% url 'admin:explore_exportlog_changelist' %}">Review PDF export log</a>{% endif %}
+  </div>
 </section>
 {% endblock %}
