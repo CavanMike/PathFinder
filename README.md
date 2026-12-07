@@ -1,68 +1,107 @@
 # PathFinder: College Major Satisfaction & Reality Monitor
 
-Full-stack Django (templates) + PostgreSQL / Supabase. No SQLite.
+Full-stack Django + hosted PostgreSQL (Supabase) web application deployed on Render. No SQLite.
 
-Current phase: **IM2 Phase 2.** Core feature: **Student Experience Survey (F-04)**, plus the public explore pages built from the survey data.
+- **Live Deployment:** https://pathfinder-t3ef.onrender.com
+- **GitHub Repository:** https://github.com/CavanMike/PathFinder
+- **Final SRS:** [`docs/PathFinder-Cavan-RhougeMike-G7-SRS.pdf`](docs/PathFinder-Cavan-RhougeMike-G7-SRS.pdf)
+- **Author:** Cavan, Rhouge Mike S. (Section G7 — CSIT327 Information Management 2)
 
-## Core feature: Student Experience Survey (F-04)
-College students submit one survey response per degree program: year level, satisfaction and difficulty ratings (1 to 5),
-study hours per week, challenges faced, key learnings and advice. Full create, read, update and delete, for the owner only.
+> **Note:** Hosted on Render's free tier, which sleeps after 15 minutes of inactivity. The first request after sleeping may take 30–60 seconds to wake up.
+
+---
+
+## Test Accounts (Per Role)
+
+*(Test credentials only — passwords are case-sensitive.)*
+
+| Role | Username | Password | Dashboard / Access |
+|---|---|---|---|
+| **Administrator** | `akoni58v2` | `rhougemike` | `/dashboard/admin/`, `/admin/`, `/surveys/summary/` |
+| **Guidance Counselor** | `rizal` | `rhougemike` | `/dashboard/counselor/`, `/surveys/summary/`, `/explore/compare/` |
+| **College Student** | `Roma123` | `Rhougemike` | `/dashboard/student/`, `/surveys/` (CRUD on own responses) |
+| **High School Student** | `Hing` | `Rhougemike` | `/dashboard/highschool/`, `/surveys/summary/`, `/explore/` |
+
+Additional seeded accounts (`demo_student1` to `demo_student5`, password `Demo-Pass-123!`) supply sample survey responses across all four fields of study so the public Explore analytics work immediately.
+
+---
+
+## Implemented Features
+
+### Standard Features (Account & Role Management)
+- `/accounts/register/` — self-registration for College Student, High School Student, or Guidance Counselor (Administrators are created only via `createsuperuser`)
+- `/accounts/login/` and `/accounts/logout/` (CSRF-protected POST only)
+- `/dashboard/` — redirects to role-specific dashboard (`/dashboard/admin/`, `/dashboard/counselor/`, `/dashboard/student/`, `/dashboard/highschool/`); cross-role access returns HTTP 403
+- `/accounts/profile/` and `/accounts/profile/edit/` — own profile only with optional photo upload (max 2 MB)
+
+### Core Feature: Student Experience Survey (`F-04`)
+College students submit one survey response per degree program (year level 1–6, satisfaction and difficulty ratings 1–5, recommendation flag, weekly study hours 0–80, challenges faced, key learnings, and advice) with full Create, Read, Update (including moving to another active program), and Delete for the owner only.
 
 | URL | Who | What |
 |---|---|---|
-| `/surveys/` | college student | list my responses |
-| `/surveys/new/` | college student | submit a response |
-| `/surveys/<id>/`, `/edit/`, `/delete/` | owner only | view, update, delete |
-| `/surveys/summary/` | counselor, admin, high school | totals per program |
+| `/surveys/` | College Student | List own submitted responses |
+| `/surveys/new/` | College Student | Submit a new response |
+| `/surveys/<id>/`, `/edit/`, `/delete/` | Owner only | View, edit, or delete (POST confirmation) own response |
+| `/surveys/summary/` | Counselor, Admin, High School | Read-only anonymized totals per program |
 
-## Explore pages (public, no login needed)
+### Explore Pages (Public — No Login Required)
 | URL | Feature |
 |---|---|
-| `/explore/` | F-01 interactive dashboard: top-rated majors, most challenging courses, sentiment |
-| `/explore/programs/` | F-05 search by name, filter by field of study and year level |
-| `/explore/programs/<id>/` | F-02 satisfaction and rating visualizer: gauges and bar charts |
-| `/explore/heatmap/` | F-03 challenge heatmap by field of study |
-| `/explore/compare/` | F-06 side-by-side comparison of two different programs |
-| `/explore/compare/export/?a=<id>&b=<id>` | F-07 PDF summary (each export is logged) |
+| `/explore/` | **F-01** Interactive dashboard: top-rated majors, most challenging courses, overall sentiment |
+| `/explore/programs/` | **F-05** Search by program name/code, filter by field of study and year level |
+| `/explore/programs/<id>/` | **F-02** Satisfaction & rating visualizer with gauges, bar charts, and challenge breakdown |
+| `/explore/heatmap/` | **F-03** Challenge heatmap by field of study |
+| `/explore/compare/` | **F-06** Side-by-side comparison of two different programs |
+| `/explore/compare/export/?a=<id>&b=<id>` | **F-07** ReportLab PDF comparison summary (each export logged anonymously) |
 
-F-08: the layout adapts to phone, tablet and desktop.
+**F-08:** Responsive layout adapting to desktop, tablet, and mobile viewports.
 
-## Business rules enforced
-One program per response (BR-01); respondents are never identified in any view, chart or export (BR-02); statistics only appear
-with at least 5 responses, also within a year-level filter (BR-03); a comparison has exactly two different programs (BR-04);
-program name unique within its field (BR-05); anyone can export a PDF and each export is logged with date and programs only (BR-06);
-student-only submission (BR-07); one response per student per program (BR-08); own records only (BR-09); rating and hour ranges (BR-10);
-no duplicate challenges in a response (BR-11); programs and categories managed by admins in Django admin (BR-12);
-public browsing for prospective students (BR-13); responses deleted with the account (BR-14).
+### Business Rules & Hardening
+- Enforces **BR-01 through BR-14** across Django forms, views, and PostgreSQL constraints (`UniqueConstraint`, `CheckConstraint`, `CASCADE` / `PROTECT` foreign keys, `transaction.atomic()`).
+- Custom `400`, `403`, `403_csrf`, `404`, and `500` error templates with `DJANGO_DEBUG=False` in production.
+- 92 automated unit and integration tests (`accounts/tests.py`, `surveys/tests.py`, `explore/tests.py`).
 
-## Setup
+---
+
+## Deployment Steps Followed (Render + Supabase)
+
+1. **Hosted PostgreSQL Database (Supabase):**
+   - Created a PostgreSQL project on Supabase (`aws-0-ap-northeast-1.pooler.supabase.com:5432`) and copied the Session Pooler URI.
+   - Verified connectivity with `python check_db.py`, applied all migrations (`python manage.py migrate`), and seeded starter programs, challenge categories, test role accounts, and 31 sample survey responses (`python manage.py seed_surveys --demo`).
+2. **Production Configuration (`deploy/production-settings`):**
+   - Added `gunicorn` and `whitenoise` to `requirements.txt`.
+   - Configured `WhiteNoiseMiddleware` and `CompressedStaticFilesStorage` in `config/settings.py` so `collectstatic` assets load with `DEBUG = False`.
+   - Configured `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` (including automatic `RENDER_EXTERNAL_HOSTNAME` support), `SECURE_PROXY_SSL_HEADER`, `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, and secure session/CSRF cookies when `DJANGO_HTTPS=True`.
+   - Added `build.sh` (`pip install -r requirements.txt`, `python manage.py collectstatic --no-input`, `python manage.py migrate --no-input`) and `render.yaml`.
+   - Merged `deploy/production-settings` → `develop` → `main` via Pull Requests.
+3. **Render Web Service Setup:**
+   - Created a Free Python Web Service on Render connected to `CavanMike/PathFinder` on branch **`main`**.
+   - Set **Build Command** to `./build.sh` and **Start Command** to `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2`.
+   - Configured production environment variables on Render (never committed to code):
+     - `DJANGO_DEBUG=False`
+     - `DJANGO_HTTPS=True`
+     - `DB_SSL_REQUIRE=True`
+     - `DJANGO_SECRET_KEY=<generated 50+ char random key>`
+     - `DATABASE_URL=<Supabase PostgreSQL URI>`
+4. **Live Verification:**
+   - Confirmed HTTPS access at https://pathfinder-t3ef.onrender.com, WhiteNoise CSS delivery (`/static/css/pathfinder.css`), custom 404 page (`/does-not-exist/`), role-based login, survey CRUD persistence on Supabase, public Explore dashboards, and PDF comparison export.
+
+---
+
+## Local Setup
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate         # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env              # Windows: copy; then edit .env
-python manage.py makemigrations accounts surveys explore
+cp .env.example .env              # Fill in DJANGO_SECRET_KEY and DATABASE_URL
 python manage.py migrate
-python manage.py seed_surveys --demo   # starter programs and challenges, plus 5 demo students with responses
-python manage.py createsuperuser       # becomes role ADMIN automatically
+python manage.py seed_surveys --demo
+python manage.py createsuperuser  # Automatically assigned ADMIN role
 python manage.py test
 python manage.py runserver
 ```
-Run `makemigrations accounts` BEFORE the first `migrate` (custom user model). Commit the generated `migrations/` folders.
 
-### Database
-- Local PostgreSQL: create a database named `pathfinder`, then set `DB_*` in `.env`.
-- Supabase: Project Settings > Database > Connection string, paste it as `DATABASE_URL` and set `DB_SSL_REQUIRE=True`.
+## Branching Workflow
 
-## Standard features (Phase 1)
-- `/accounts/register/` registration (college student, high school student or counselor; admins are created by superuser)
-- `/accounts/login/`, `/accounts/logout/` (POST)
-- `/dashboard/` redirects to the dashboard for your role; the wrong role gets 403
-- `/accounts/profile/` and `/accounts/profile/edit/` (own profile only; photo upload)
-
-## Demo accounts (after `seed_surveys --demo`)
-`demo_student1` to `demo_student5`, password `Demo-Pass-123!`. Register a counselor or high school account on
-`/accounts/register/`, and create an admin with `createsuperuser`.
-
-## Branches
-`main` (stable) <- `develop` (integration) <- `feature/<name>` (one per feature). Merge through Pull Requests only.
+`main` (production / deployed) ← `develop` (integration) ← `feature/<name>`, `fix/<issue>`, or `deploy/<task>`. All changes are merged through Pull Requests.
